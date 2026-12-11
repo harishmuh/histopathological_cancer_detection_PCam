@@ -258,6 +258,21 @@ The two custom CNNs had a positive correlation in their central-region evidence 
 These 20 patches were selected for qualitative analysis using the Baseline CNN's predictions and confidence scores, followed by image-quality screening. They should not be considered a random or representative sample of the full test set.
 
 
+### Grad-CAM Analysis Across Prediction Categories
+
+Representative Grad-CAM visualizations for correctly and incorrectly classified histopathology patches, comparing the positive evidence highlighted by the three models.
+
+| True Positive (TP) | True Negative (TN) |
+|:---:|:---:|
+| ![True Positive](figures/true_positive.png) | ![True Negative](figures/true_negative.png) |
+
+| False Positive (FP) | False Negative (FN) |
+|:---:|:---:|
+| ![False Positive](figures/false_positive.png) | ![False Negative](figures/false_negative.png) |
+
+*Note: Each category shows one illustrative patch. Grad-CAM highlights positive evidence supporting each model's predicted class. The dashed box marks the central 32 × 32 label-defining region. Heatmap colour scales are normalized separately for each model; intensities should not be compared directly across models.*
+
+
 <!-- IMAGE-PLACEHOLDER 4: Grad-CAM comparison of the three models on the same selected patches (original image and the three heatmaps; dashed square = central 32 × 32 region).
 Replace this comment with:
 <p align="center"><img src="results/figures/fig4_gradcam_comparison.png" alt="Grad-CAM comparison of the three models" width="95%"></p>
