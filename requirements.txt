@@ -1,0 +1,24 @@
+# Deep learning framework
+tensorflow==2.20.0
+
+# Data processing
+numpy
+pandas
+Pillow
+scikit-learn
+
+# Data visualization
+matplotlib
+seaborn
+
+# Image processing
+opencv-python-headless
+
+# Utilities
+tqdm
+psutil
+gdown
+
+# Jupyter environment
+jupyter
+ipykernel
