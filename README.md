@@ -1,13 +1,13 @@
-# Histopathological Cancer Detection PCam
 
 
-# Tumor Detection in Lymph Node Histopathology Images: Comparing CNN Approaches and Examining Them with Grad-CAM
+
+# Deep Learning for Tumor Detection in Lymph Node Histopathology Patches: Model Comparison and Grad-CAM Analysis
 
 This project investigates deep learning approaches for classifying histopathology image patches of lymph node tissue as Tumor or Non-tumor. Using the PatchCamelyon (PCam) dataset, it characterizes the data, compares a baseline convolutional neural network (CNN), the same CNN with geometric data augmentation, and an EfficientNetB0 transfer learning model, and uses Grad-CAM to examine which image regions contribute most to their predictions. The work is organised in three notebooks (exploratory data analysis, model development and model explainability) that together form one study.
 
 PCam consists of small patches cut from microscope scans of lymph node tissue. It is derived from Camelyon16, a challenge on the detection of lymph node metastases in breast cancer patients. Each patch is labelled Tumor or Non-tumor.
 
-> **Scope.** The results support patch-level classification on this dataset. They do not constitute a validation of a clinical diagnostic tool.
+> **Scope.** This project evaluates patch-level image classification on one dataset. It does not perform whole-slide analysis and does not validate a clinical diagnostic tool.
 
 ### Project overview
 
