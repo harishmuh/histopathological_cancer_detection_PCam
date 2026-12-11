@@ -9,7 +9,7 @@ PCam consists of small patches cut from microscope scans of lymph node tissue. I
 
 > **Scope.** The results support patch-level classification on this dataset. They do not constitute a validation of a clinical diagnostic tool.
 
-## Project overview
+### Project overview
 
 | | |
 |---|---|
@@ -28,14 +28,14 @@ Replace this comment with:
 
 ---
 
-## Main findings
+### Main findings
 
 - **Dataset.** The dataset contains 220,025 labelled patches (59.5% Non-tumor and 40.5% Tumor), and no exact duplicates were found. Each label refers only to the central 32 × 32 pixel region of a patch.
 - **Classification performance.** The baseline CNN achieved the highest ROC AUC (0.984) of the three models on the test set. Geometric data augmentation (0.964) and EfficientNetB0 transfer learning (0.979) did not improve on it.
 - **False positives and computational cost.** At a decision threshold selected to identify about 95% of the Tumor patches, the baseline CNN produced the fewest false positives (1,426, compared with 2,221 for EfficientNetB0 and 3,875 for the augmented CNN). The training time per epoch was similar for the three models, although EfficientNetB0 has about 40 times as many parameters.
 - **Model explainability.** Grad-CAM suggested that the models draw on the whole patch rather than on the central region alone. The three models predicted the same class for all 20 patches that were examined and therefore made the same errors.
 
-### Key terms
+#### Key terms
 
 | Term | Definition |
 |---|---|
@@ -49,7 +49,7 @@ Replace this comment with:
 
 ---
 
-## Research questions
+### Research questions
 
 - **RQ1:** What are the characteristics of the PCam dataset, and what implications do they have for model development?
 - **RQ2:** What classification performance can a custom CNN achieve, and do geometric data augmentation or transfer learning improve it?
@@ -58,7 +58,7 @@ Replace this comment with:
 
 <sub>Each notebook numbers its own questions. Notebook 2 (RQ1 to RQ3) corresponds to RQ2 here, and its RQ4 to RQ3 here. Notebook 3 (RQ1 to RQ3) corresponds to RQ4 here.</sub>
 
-## Notebooks
+### Notebooks
 
 | Notebook | Content | Main output | Answers | Links |
 |---|---|---|---|---|
@@ -70,7 +70,7 @@ The notebooks are intended to be read in this order. Notebook 3 uses the trained
 
 ---
 
-## Dataset
+### Dataset
 
 The study uses the duplicate-filtered version of the [PatchCamelyon (PCam) dataset](https://github.com/basveeling/pcam) (Veeling et al., 2018), which is based on lymph node sections from the Camelyon16 challenge (Bejnordi et al., 2017). This version retains the original image size and classification task and excludes the duplicate images of the original release. All three notebooks use the same copy: [dataset archive on Google Drive](https://drive.google.com/file/d/12hAmCswQ_cpOxdP4-10YtNG9JXmkcupv/view?usp=sharing).
 
@@ -92,7 +92,7 @@ Replace this comment with:
 
 ---
 
-## Methods
+### Methods
 
 | Model | Description |
 |---|---|
@@ -132,15 +132,15 @@ Grad-CAM was used to examine which image regions contributed most to the model p
 
 ---
 
-## Results
+### Results
 
-### Dataset characteristics (RQ1)
+#### Dataset characteristics (RQ1)
 
 - All 220,025 labelled patches and 57,458 unlabelled test patches could be read, and no exact duplicates were found within or between the two sets.
 - The labelled data contain 130,908 Non-tumor patches (59.5%) and 89,117 Tumor patches (40.5%). A model that always predicted Non-tumor would be correct for 59.5% of the patches.
 - Colour alone separated the classes only weakly. Non-tumor patches were more variable and included a group of very bright images.
 
-### Classification performance and computational cost (RQ2 and RQ3)
+#### Classification performance and computational cost (RQ2 and RQ3)
 
 | Model | ROC AUC (95% CI) | Recall | False positives | Parameters | Median time per epoch |
 |---|---|---:|---:|---:|---:|
@@ -177,7 +177,7 @@ Each experiment had a stated hypothesis. A difference between two models was con
 
 </details>
 
-### Model explainability with Grad-CAM (RQ4)
+#### Model explainability with Grad-CAM (RQ4)
 
 Grad-CAM was used to examine which image regions contributed most to the model predictions. It was applied to the 20 patches described in the Methods section. We also measured how much of the highlighted area fell within the central 32 × 32 pixel region used to assign the labels (the *center share*). This region covers one ninth of a patch. If the highlighted area were spread evenly over the patch, a proportion of 1/9 = 0.111 would fall within it. A center share close to 0.11 therefore indicates no preference for the central region, and a clearly higher value indicates that the model draws more on the central region.
 
@@ -233,7 +233,7 @@ In the two CNNs, patches predicted as Tumor (TP and FP) had a higher peak streng
 
 ---
 
-## Discussion
+### Discussion
 
 The following statements are interpretations. Where a cause is mentioned, it was not tested.
 
@@ -245,7 +245,7 @@ The following statements are interpretations. Where a cause is mentioned, it was
 
 ---
 
-## Limitations
+### Limitations
 
 - **Possible overlap between training and test data.** The dataset does not provide slide or patient identifiers. Patches from the same slide may therefore appear in both the training and the test partitions. The performance estimates may be optimistic, the confidence intervals are probably too narrow, and the ranking of the models could change.
 - **Single training run.** Each model was trained once, so differences between models cannot be separated from random variation between runs. This applies in particular to the small difference between EfficientNetB0 and the baseline CNN.
@@ -257,7 +257,7 @@ The following statements are interpretations. Where a cause is mentioned, it was
 
 ---
 
-## Future work
+### Future work
 
 1. **Evaluation on independent slides.** Split the data so that all patches of a slide belong to the same partition, and evaluate on an independent dataset.
 2. **Verification of the Grad-CAM results.** Compare the heatmaps with tumor annotations (for example from the original Camelyon16 slides), obtain a pathologist review, use a larger random sample of patches, and compare with other explanation methods.
@@ -265,14 +265,14 @@ The following statements are interpretations. Where a cause is mentioned, it was
 
 ---
 
-## Reproducibility
+### Reproducibility
 
 1. **Environment.** Google Colab with TensorFlow/Keras (Notebook 2 used a Tesla T4 GPU). Package versions are listed in `requirements.txt`. Notebook 3 requires an internet connection, because the EfficientNetB0 structure is rebuilt with ImageNet weights that the trained weights then replace.
 2. **Data.** The notebooks download the dataset archive (about 6.8 GB) from the [Google Drive copy](https://drive.google.com/file/d/12hAmCswQ_cpOxdP4-10YtNG9JXmkcupv/view?usp=sharing). The dataset is not part of this repository, and its own terms of use apply. Documentation of the original benchmark is available at [github.com/basveeling/pcam](https://github.com/basveeling/pcam).
 3. **Order.** Run Notebook 1, then 2, then 3. Notebook 3 requires the trained weights and test predictions of Notebook 2 (download links in `models/README.md`).
 4. **Randomness.** The random seed is 42. Training times depend on the hardware.
 
-## Repository structure
+### Repository structure
 
 ```
 .
@@ -291,7 +291,7 @@ The following statements are interpretations. Where a cause is mentioned, it was
 ```
 
 
-## References
+### References
 
 - Bejnordi, B. E., Veta, M., van Diest, P. J., et al. (2017). Diagnostic assessment of deep learning algorithms for detection of lymph node metastases in women with breast cancer. *JAMA*, 318(22), 2199–2210.
 - Efron, B., & Tibshirani, R. J. (1993). *An Introduction to the Bootstrap*. Chapman & Hall.
@@ -302,7 +302,7 @@ The following statements are interpretations. Where a cause is mentioned, it was
 - Tellez, D., Litjens, G., Bándi, P., et al. (2019). Quantifying the effects of data augmentation and stain color normalization in convolutional neural networks for computational pathology. *Medical Image Analysis*, 58, 101544.
 - Veeling, B. S., Linmans, J., Winkens, J., Cohen, T., & Welling, M. (2018). Rotation equivariant CNNs for digital pathology. *MICCAI*, 210–218.
 
-## License
+### License
 
 
 
