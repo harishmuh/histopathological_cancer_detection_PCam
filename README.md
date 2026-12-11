@@ -56,7 +56,7 @@ The research questions above bring together the questions addressed in the three
 
 ### Notebooks
 
-| Notebook | Main content | Main output | Research question |
+| Notebook | Main content | Output | Research question |
 |---|---|---|---|
 | [`01_exploratory_data_analysis.ipynb`](https://colab.research.google.com/drive/1OBdHzRYHUnBSCYgP6_vZC9hh8NsRRH7l?usp=sharing) | Examines dataset structure, image quality, labels, class balance, image characteristics, and exact duplicates | Dataset summary and visualisations | RQ1 |
 | [`02_model_development.ipynb`](https://colab.research.google.com/drive/1Bx0hhaj7sm0DtdRw46hPiDdYOuZaLgMF?usp=sharing) | Trains and compares the Baseline CNN, Augmented CNN, and EfficientNetB0 | Trained model weights, predictions, performance metrics, and computational measurements | RQ2, RQ3 |
@@ -162,6 +162,26 @@ The analysis summarised three descriptive measures:
 - **Peak strength:** the maximum evidence value relative to the colour scale used for that model.
 
 These measures describe the 20 selected patches only. Because the heatmaps have different resolutions and use model-specific colour scales, their values should not be treated as directly comparable measures of explanation quality across architectures.
+
+<details>
+<summary><strong>Image-quality screening criteria</strong></summary>
+
+The criteria were set before any heatmap was generated and were applied in the same way to all four categories.
+
+| Criterion | Purpose | Threshold |
+|---|---|---|
+| Tissue fraction | Excludes empty background | ≥ 0.70 (whole patch), ≥ 0.80 (central region) |
+| Black pixel fraction | Excludes black padding | ≤ 0.05 |
+| Median gray level of tissue | Excludes images that are too dark or too pale | 90 to 200 |
+| Gray-level standard deviation | Excludes flat images | ≥ 18 |
+| Nuclear fraction | Excludes images without visible nuclei | ≥ 0.10 |
+| H&E colour fraction (blue > green) | Excludes brown or yellow debris and pigment | ≥ 0.85 |
+| Sharpness (variance of the Laplacian) | Excludes blurred images | ≥ 3,479.8 |
+
+The categories contained 12,287 (TP), 18,804 (TN), 833 (FP), and 1,080 (FN) test patches before screening.
+
+</details>
+
 
 ---
 
@@ -271,6 +291,8 @@ In the two custom CNNs, the selected Tumor-predicted patches (TP and FP) general
 - **Interpretation of Grad-CAM.** The selected heatmaps show that model-associated evidence can occur both inside and outside the central region used to assign labels. This is plausible because the models receive the full patch as input. Grad-CAM does not establish that highlighted regions contain tumor cells or explain the biological basis of a prediction.
 - **Classification errors.** Some selected false-positive examples showed highlighted regions outside the central label area, while others showed evidence within it. The selected false-negative examples generally showed weak or diffuse evidence. These observations describe the selected cases only and should not be generalised to all model errors.
 
+
+
 ### Limitations
 
 - **Image-level data split.** The dataset archive used here does not provide patient or tissue-slide identifiers. Patches from the same slide may therefore appear in different data groups. This may lead to optimistic estimates of performance on previously unseen slides. The image-level bootstrap intervals also do not account for clustering by slide.
@@ -294,6 +316,18 @@ In the two custom CNNs, the selected Tumor-predicted patches (TP and FP) general
 6. **Grad-CAM validation:** Examine a larger random sample of patches, measure the spatial agreement between the heatmaps of different models directly (for example, by pixel-wise correlation or overlap), compare heatmaps with available tumor annotations, seek expert review, and assess additional explanation methods.
 7. **Probability calibration:** Evaluate calibration methods before comparing operating thresholds or interpreting predicted probabilities.
 
+### Conclusion
+
+- **RQ1.** The dataset is technically consistent, with readable images of one format, matching labels, and no exact duplicates. The classes are mildly imbalanced (59.5% and 40.5%), and the label describes only the central 32 × 32 region. The classes overlap in colour but differ in brightness and variability. The absence of slide identifiers also limits slide-level data partitioning.
+
+- **RQ2.** The Baseline CNN achieved the highest test ROC-AUC (0.9843), followed by EfficientNetB0 (0.9789) and the Augmented CNN (0.9638). Geometric augmentation did not improve the baseline model, while transfer learning with EfficientNetB0 did not produce better final classification performance.
+
+- **RQ3.** The Baseline CNN provided the most favourable balance between classification performance and computational requirements. At the selected operating threshold, it achieved 95.1% recall and 92.7% specificity with only 101,569 parameters. EfficientNetB0 required approximately 4.05 million parameters, while the three models showed similar median training times per epoch. Inference time measurements were indicative only.
+
+- **RQ4.** Grad-CAM revealed variation in prediction-associated regions across models and prediction outcomes. The mean central-region evidence shares were 0.116, 0.113, and 0.095 for the Baseline CNN, Augmented CNN, and EfficientNetB0, respectively. Individual patches showed evidence both inside and outside the central label region. These patterns describe the 20 selected patches and do not establish biological relevance or spatial agreement between models.
+
+These conclusions come from model training with an image-level split. They do not show how the models perform on previously unseen slides or in clinical practice.
+
 ### Reproducibility
 
 1. **Environment:** The notebooks were developed in Google Colab using TensorFlow/Keras. Notebook 2 used a Tesla T4 GPU. Package versions are listed in `requirements.txt`. Notebook 3 requires an internet connection, because the EfficientNetB0 structure is rebuilt with ImageNet weights, which are then replaced by the trained weights.
@@ -302,23 +336,6 @@ In the two custom CNNs, the selected Tumor-predicted patches (TP and FP) general
 4. **Randomness:** The main data split uses random seed 42. Training and inference times depend on the available hardware and software environment.
 5. **Model files:** Download instructions for the trained model weights and saved predictions are provided in `models/README.md`, so that Notebook 3 can be reproduced without retraining.
 
-## Repository structure
-
-```text
-.
-├── README.md
-├── LICENSE
-├── requirements.txt
-├── notebooks/
-│   ├── 01_exploratory_data_analysis.ipynb
-│   ├── 02_model_development.ipynb
-│   └── 03_model_explainability.ipynb
-├── results/
-│   ├── figures/
-│   └── tables/
-└── models/
-    └── README.md
-```
 
 
 
