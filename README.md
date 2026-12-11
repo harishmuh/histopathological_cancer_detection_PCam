@@ -258,7 +258,7 @@ The two custom CNNs had a positive correlation in their central-region evidence 
 These 20 patches were selected for qualitative analysis using the Baseline CNN's predictions and confidence scores, followed by image-quality screening. They should not be considered a random or representative sample of the full test set.
 
 
-### Grad-CAM Analysis Across Prediction Categories
+#### Grad-CAM Analysis Across Prediction Categories
 
 Representative Grad-CAM visualizations for correctly and incorrectly classified histopathology patches, comparing the positive evidence highlighted by the three models.
 
