@@ -264,11 +264,13 @@ Representative Grad-CAM visualizations for correctly and incorrectly classified 
 
 | True Positive (TP) | True Negative (TN) |
 |:---:|:---:|
-| ![True Positive](figures/true_positive.png) | ![True Negative](figures/true_negative.png) |
+| ![TP](figures/true_positive.png) | ![TN](figures/true_negative.png) |
+| Baseline and Augmented CNN highlight several distinct regions, whereas EfficientNetB0 produces coarser and generally weaker evidence. | Both custom CNNs show weak and sparse evidence, while EfficientNetB0 produces broader but generally weak evidence. |
 
 | False Positive (FP) | False Negative (FN) |
 |:---:|:---:|
-| ![False Positive](figures/false_positive.png) | ![False Negative](figures/false_negative.png) |
+| ![FP](figures/false_positive.png) | ![FN](figures/false_negative.png) |
+| The custom CNNs show multiple intense activation regions at varying locations, while EfficientNetB0 produces weaker evidence, often outside the central region. | All models generally show weak evidence, with some patches displaying patterns resembling those observed in true-negative cases. |
 
 *Note: Each category shows one illustrative patch. Grad-CAM highlights positive evidence supporting each model's predicted class. The dashed box marks the central 32 × 32 label-defining region. Heatmap colour scales are normalized separately for each model; intensities should not be compared directly across models.*
 
