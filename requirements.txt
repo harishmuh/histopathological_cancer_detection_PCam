@@ -5,6 +5,8 @@ tensorflow==2.21.0
 numpy==2.1.3
 pandas==2.2.3
 scikit-learn
+h5py
+scipy
 
 # Data visualization
 matplotlib
@@ -24,6 +26,9 @@ psutil
 # Jupyter environment
 jupyter
 ipykernel
+
+# Download file from gdrive
+gdown
 
 # NumPy 2.1.3 is pinned for compatibility with TensorFlow 2.21.0.
 # Notebook 1 recorded NumPy 2.4.6, but that version is outside
