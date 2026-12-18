@@ -1,104 +1,103 @@
-# Deep Learning for Tumor Detection in Lymph Node Histopathology Patches: Model Comparison, Grad-CAM Analysis, and Evaluation on Unseen Slides
+# Compact CNN versus EfficientNetB0 for Tumor Detection in Lymph Node Patches: Performance and Grad-CAM Evidence on Unseen Slides
 
+This project examines how well deep learning models classify small histopathology image patches from lymph node tissue as **Tumor** or **Non-tumor**, and where in the patch the evidence for their predictions lies. A compact convolutional neural network (CNN) with about 0.10 million parameters is compared with EfficientNetB0, an ImageNet-pretrained network with about 4.05 million parameters. The models are evaluated on tissue slides that were not used during model development, and their predictions are examined with Grad-CAM.
 
-This project examines deep learning approaches for classifying small histopathology image patches from lymph node tissue as **Tumor** or **Non-tumor**. Using a duplicate-filtered version of the PatchCamelyon (PCam) dataset, the study compares three approaches: a baseline convolutional neural network (CNN), the same CNN with geometric data augmentation, and an EfficientNetB0 transfer learning model. Grad-CAM is used to examine which image regions contribute to the models' predictions. Finally, the trained models are evaluated on tissue slides that were not used during model development.
-
-The work is organised into four connected notebooks covering dataset exploration, model development, model explainability, and evaluation on unseen slides.
+The work is organised into six connected notebooks in three phases: an initial study, a slide-independent re-evaluation, and an in-depth analysis.
 
 > **Scope:** This project evaluates patch-level image classification on data from one source (CAMELYON16). It does not perform whole-slide analysis and does not validate a clinical diagnostic tool.
 
-> **What is new in version 2.0:** Notebook 4 was added. It shows that the performance on unseen slides is lower than on the original test set and that the advantage of the Baseline CNN is not confirmed. The main result and the conclusions were revised accordingly. The models were not retrained, and the results of Notebooks 1 to 3 are unchanged. The previous version of this page is available under the tag [`v1.0`](https://github.com/harishmuh/histopathological_cancer_detection_PCam/tree/v1.0).
+> **What changed since version 2.0:** Notebooks 5 and 6 were added. The two main models were trained five times with weights and thresholds selected on unseen slides (Notebook 5), and Grad-CAM was applied to all unique patches of the unseen test slides (Notebook 6). The main findings and the research questions are now based on these two notebooks. The results of Notebooks 1 to 4 are unchanged. Earlier versions of this page are available under the tags [`v1.0`](https://github.com/harishmuh/histopathological_cancer_detection_PCam/tree/v1.0) and [`v2.0`](https://github.com/harishmuh/histopathological_cancer_detection_PCam/tree/v2.0).
 
-### Project overview
+### Study at a glance
 
-| | |
-|---|---|
-| **Research problem** | Classifying lymph node histopathology patches as Tumor or Non-tumor, examining the image regions that contribute to model predictions, and testing whether the results hold on unseen slides |
-| **Dataset** | Model development: PatchCamelyon (PCam), duplicate-filtered version; 220,025 labelled patches from 216 slides. Evaluation on unseen slides: official PCam test set; 32,768 patches from 129 other slides. Each patch is 96 × 96 pixels. |
-| **Models** | Baseline CNN, CNN with geometric data augmentation, and EfficientNetB0 with ImageNet-pretrained weights |
-| **Explainability** | Grad-CAM analysis of 20 selected test patches |
-| **Evaluation** | ROC-AUC with 95% bootstrap confidence intervals (patch level and slide level), recall, specificity, false positives, model parameters, training time, and inference time |
-| **Main result** | On unseen slides, the ROC-AUC was 0.865 to 0.907, compared with 0.964 to 0.984 on the original test set, which shared all its slides with the training set. The specificity was maintained, but the recall decreased from about 95% to 70–80%. No clear difference in ROC-AUC between the Baseline CNN and EfficientNetB0 was found on unseen slides. |
-| **Tools** | Python, TensorFlow/Keras, scikit-learn, pandas, NumPy, OpenCV, Matplotlib, and Google Colab |
+```mermaid
+flowchart LR
+    subgraph P1["Phase 1: Initial study"]
+        N1["1. Exploratory data analysis"] --> N2["2. Model development"] --> N3["3. Grad-CAM on 20 patches"]
+    end
+    subgraph P2["Phase 2: Slide-independent re-evaluation"]
+        N4["4. Evaluation on unseen slides"]
+    end
+    subgraph P3["Phase 3: In-depth analysis"]
+        N5["5. Repeated training, five seeds"] --> N6["6. Grad-CAM on all test patches"]
+    end
+    N3 --> N4 --> N5
+```
+
+| Phase | Notebook | Question | Key result |
+|---|---|---|---|
+| 1. Initial study | [1. Exploratory data analysis](https://colab.research.google.com/drive/1OBdHzRYHUnBSCYgP6_vZC9hh8NsRRH7l?usp=sharing) | What are the properties of the dataset? | Technically consistent data; the label depends only on the central 32 × 32 region |
+| | [2. Model development](https://colab.research.google.com/drive/1Bx0hhaj7sm0DtdRw46hPiDdYOuZaLgMF?usp=sharing) | How well do three CNN approaches classify the patches? | ROC-AUC 0.964 to 0.984 on an internal test set |
+| | [3. Explainability](https://colab.research.google.com/drive/1zKpHzPHPHaJIIjUyOTVAbgG6Dg6tCvww?usp=sharing) | Where does the Grad-CAM evidence lie on selected patches? | Evidence spread over the whole patch, not concentrated in the label region |
+| 2. Slide-independent re-evaluation | [4. Slide-independent evaluation](https://colab.research.google.com/drive/15UMP7hYAulcfcaiF6JRBlzH8fPsz3Ddl?usp=sharing) | Do the results hold on slides that were not used during model development? | All test slides of Notebook 2 also occur in the training set; ROC-AUC 0.865 to 0.907 on unseen slides |
+| 3. In-depth analysis | [5. Repeated training](https://colab.research.google.com/drive/171900LYud0Q9H7CkKX_SNqQiFNioRHiD?usp=sharing) | Do the compact CNN and EfficientNetB0 differ on unseen slides when the training is repeated? | No clear difference in ROC-AUC; the compact CNN is less stable across seeds |
+| | [6. Grad-CAM on unseen slides](https://colab.research.google.com/drive/1Ov1v0F-tSGGAQIf5IpXf1OAmJ54itkcS?usp=sharing) | Where does the evidence lie, and does it differ between correct and incorrect predictions? | Evidence spread evenly in both models; its location hardly distinguishes correct from incorrect predictions |
+
+**Why three phases?** The initial study used a random patch-level split. Notebook 4 showed that this split placed patches of the same slides in the training and test sets, which made the results too optimistic. Notebooks 5 and 6 were therefore designed to answer the main questions on unseen slides, with repeated training and statistical comparisons. They were planned after the results of Notebook 4 were known, which should be considered when interpreting them.
+
+---
 
 ### Main findings
 
-- **Dataset characteristics.** The labelled dataset contains 220,025 patches: 130,908 Non-tumor (59.5%) and 89,117 Tumor (40.5%). No exact pixel-level duplicates were found within the labelled set, within the official unlabelled set, or between them. The label is determined only by the central 32 × 32 pixel region of each patch.
-- **Performance on unseen slides.** The ROC-AUC was 0.896 for the Baseline CNN, 0.865 for the Augmented CNN, and 0.907 for EfficientNetB0. These values are lower than on the original test set for all three models.
-- **Shared slides.** All 216 slides of the original test set also occur in the training set. The original test results are therefore optimistic and should be read as an internal comparison.
-- **Missed tumors.** At the thresholds selected for about 95% recall, only 70.3% to 79.6% of the Tumor patches were detected on unseen slides. The recall varied strongly between slides.
-- **Performance on the original test set.** The Baseline CNN achieved the highest ROC-AUC (0.9843), followed by EfficientNetB0 (0.9789) and the Augmented CNN (0.9638). This ranking was not confirmed on unseen slides.
-- **False positives on the original test set.** At thresholds selected using validation data to target approximately 95% recall, the Baseline CNN produced 1,426 false positives, compared with 2,221 for EfficientNetB0 and 3,875 for the Augmented CNN.
-- **Computational requirements.** The Baseline and Augmented CNNs each have 101,569 parameters, while EfficientNetB0 has 4,050,852. Median training time per epoch was similar across the three models. Measured inference time was 0.156 ms per image for the Baseline CNN, 0.311 ms for the Augmented CNN, and 0.261 ms for EfficientNetB0. These inference measurements were taken once and should be treated as indicative.
-- **Grad-CAM analysis.** Across the 20 selected patches, the mean share of positive Grad-CAM evidence within the central label-defining region was close to the area-based reference of 0.111 for all three models. Individual patches showed different spatial patterns. This small, selected sample does not establish how the models behave across the full test set.
+The findings below come from Phase 3 (Notebooks 5 and 6), unless stated otherwise.
+
+- **No clear difference in performance on unseen slides.** Over five training runs, the mean ROC-AUC on 129 unseen slides was 0.905 for the compact Baseline CNN and 0.912 for EfficientNetB0. The difference of 0.007 was uncertain (95% CI −0.025 to 0.050), although EfficientNetB0 has about 40 times as many parameters.
+- **The compact CNN was less stable.** The standard deviation of the ROC-AUC across the five seeds was 0.013 for the Baseline CNN and 0.003 for EfficientNetB0. For the Baseline CNN, the variation between runs was larger than the difference between the models.
+- **Decision thresholds did not transfer fully.** Thresholds selected for 95% recall on one group of unseen slides reached a recall of about 0.90 and a specificity of about 0.70 on another group.
+- **The evidence was not concentrated in the label region.** The mean share of the Grad-CAM evidence inside the central 32 × 32 region was 0.103 for the Baseline CNN and 0.110 for EfficientNetB0, close to the 0.111 expected for an even spread. The difference between the models was consistent but small (0.007, 95% CI 0.005 to 0.010).
+- **The location of the evidence hardly distinguished correct from incorrect predictions.** The center share did not differ between true positives and false positives. A small difference between true negatives and false negatives remained within slides for the Baseline CNN only. As a secondary finding, the false positives of the Baseline CNN were associated with stronger and more localised evidence than its true positives, whereas the opposite was found for EfficientNetB0.
+- **The initial results were optimistic (Phase 2).** All 216 slides of the internal test set also occurred in the training set. On this set, the ROC-AUC was 0.964 to 0.984, compared with 0.865 to 0.907 on unseen slides for the same models.
 
 ### Key terms
 
 | Term | Meaning in this project |
 |---|---|
 | **Patch** | A 96 × 96 pixel image taken from a histopathology scan of lymph node tissue |
+| **Slide** | A digital scan of one tissue section. Many patches come from the same slide, and they often look similar. |
+| **Unseen slides** | Slides that were not used in any step of model development. Here, these are the slides of the official PCam test and validation sets. |
+| **Internal test set** | The test patches of Notebook 2. They come from the same slides as the training patches. |
 | **Tumor / Non-tumor** | The patch label. A patch is labelled Tumor if at least one tumor pixel is present in its central 32 × 32 pixel region; otherwise, it is labelled Non-tumor. |
 | **TP, TN, FP, FN** | True positive, true negative, false positive, and false negative predictions. A false positive is a Non-tumor patch predicted as Tumor; a false negative is a Tumor patch predicted as Non-tumor. |
-| **Slide** | A digital scan of one tissue section. Many patches are taken from the same slide, and they often look similar. |
-| **Original test set** | The 33,004 test patches of Notebook 2. They come from the same slides as the training patches. |
-| **Unseen slides** | Slides that were not used in any step of model development. Here, these are the slides of the official PCam test set. |
-| **ROC-AUC** | A measure of how well a model ranks Tumor patches above Non-tumor patches across classification thresholds. A value of 1.0 indicates perfect ranking; 0.5 indicates chance-level ranking. |
-| **Recall** | The proportion of actual Tumor patches correctly classified as Tumor. |
-| **Specificity** | The proportion of actual Non-tumor patches correctly classified as Non-tumor. |
-| **Decision threshold** | The predicted probability above which a patch is classified as Tumor. The reference threshold is 0.5. A second threshold was selected for each model using validation data to target at least 95% recall. |
-| **Grad-CAM** | Gradient-weighted Class Activation Mapping, a method that produces a heatmap showing image regions associated with a model's prediction. |
+| **Seed** | A number that controls the random parts of training. Training with different seeds shows how much a result depends on chance. |
+| **ROC-AUC** | A measure of how well a model ranks Tumor patches above Non-tumor patches across thresholds. A value of 1.0 indicates perfect ranking; 0.5 indicates chance level. |
+| **Recall / Specificity** | The proportion of Tumor patches classified as Tumor, and of Non-tumor patches classified as Non-tumor. |
+| **Grad-CAM** | Gradient-weighted Class Activation Mapping, a method that produces a heatmap of the image regions associated with a prediction. |
+| **Center share** | The share of the Grad-CAM evidence inside the central 32 × 32 region. It is 0.111 if the evidence is spread evenly over the patch. |
+| **Within-slide comparison** | A comparison of patches from the same slide only, which removes differences between slides such as staining. |
+| **95% CI** | 95% confidence interval: the range of values that is consistent with the data. If the interval of a difference excludes zero, the difference is significant at p < 0.05. |
 
 ### Research questions
 
-- **RQ1:** What are the characteristics of the PCam dataset, and what implications do they have for model development and evaluation?
-- **RQ2:** How well does a custom CNN classify Tumor and Non-tumor patches, and how do geometric data augmentation and EfficientNetB0 transfer learning compare with it?
-- **RQ3:** How do the three models compare in classification performance and computational requirements under the same conditions?
-- **RQ4:** Which image regions contribute to the predictions, and how do the Grad-CAM patterns vary across prediction outcomes and models?
-- **RQ5:** How well do the trained models perform on unseen slides, and does the ranking of the models remain the same?
+- **RQ1:** Does a compact CNN (about 0.10 million parameters) differ from EfficientNetB0 (about 4.05 million parameters) in ROC-AUC on unseen slides when the training is repeated with five seeds?
+- **RQ2:** Does the share of the Grad-CAM evidence inside the central label region differ between the two models?
+- **RQ3:** Do the Grad-CAM measures differ between correct and incorrect predictions of the same predicted class?
 
-The research questions above bring together the questions addressed in the four notebooks. Each notebook numbers its own, more detailed questions: Notebook 2 (RQ1 to RQ4) corresponds to RQ2 and RQ3 here, Notebook 3 (RQ1 to RQ3) corresponds to RQ4 here, and Notebook 4 (RQ1 to RQ3) corresponds to RQ5 here.
+Each notebook numbers its own, more detailed questions. The table shows how they relate to the research questions above.
 
-### Notebooks
-
-| Notebook | Main content | Output | Research question |
-|---|---|---|---|
-| [`01_exploratory_data_analysis.ipynb`](https://colab.research.google.com/drive/1OBdHzRYHUnBSCYgP6_vZC9hh8NsRRH7l?usp=sharing) | Examines dataset structure, image quality, labels, class balance, image characteristics, and exact duplicates | Dataset summary and visualisations | RQ1 |
-| [`02_model_development.ipynb`](https://colab.research.google.com/drive/1Bx0hhaj7sm0DtdRw46hPiDdYOuZaLgMF?usp=sharing) | Trains and compares the Baseline CNN, Augmented CNN, and EfficientNetB0 | Trained model weights, predictions, performance metrics, and computational measurements | RQ2, RQ3 |
-| [`03_model_explainability.ipynb`](https://colab.research.google.com/drive/1zKpHzPHPHaJIIjUyOTVAbgG6Dg6tCvww?usp=sharing) | Applies Grad-CAM to the trained models using selected test patches | Heatmaps and descriptive comparisons of image-region evidence | RQ4 |
-| [`04_slide_independent_evaluation.ipynb`](https://colab.research.google.com/drive/15UMP7hYAulcfcaiF6JRBlzH8fPsz3Ddl?usp=sharing) | Examines shared slides in the original split and evaluates the trained models on unseen slides | Slide-level confidence intervals, performance on unseen slides, recall per slide | RQ5 |
-
-Read the notebooks in this order. Notebooks 3 and 4 use the trained model weights and test predictions produced in Notebook 2; they do not train the models again.
+| Notebook | Its own questions | Contribution |
+|---|---|---|
+| 1 | Dataset properties | Background for all RQs |
+| 2 | RQ1 to RQ4 (performance and cost on the internal test set) | Background for RQ1 |
+| 3 | RQ1 to RQ3 (Grad-CAM on 20 selected patches) | Method and background for RQ2 and RQ3 |
+| 4 | RQ1 to RQ3 (shared slides, performance on unseen slides) | Reason for Phase 3 |
+| 5 | RQ1 to RQ3 (repeated training) | RQ1 |
+| 6 | RQ1 and RQ2 (Grad-CAM on all patches) | RQ2 and RQ3 |
 
 ---
 
 ### Dataset
 
-The study uses a duplicate-filtered version of the [PatchCamelyon (PCam) dataset](https://github.com/basveeling/pcam) (Veeling et al., 2018). PCam is derived from lymph node histopathology images in the [CAMELYON16 challenge](https://doi.org/10.1001/jama.2017.14585) (Ehteshami Bejnordi et al., 2017). This version was published for the Kaggle competition [Histopathologic Cancer Detection](https://www.kaggle.com/c/histopathologic-cancer-detection/data). A copy of the archive used in this project is available [here](https://drive.google.com/file/d/12hAmCswQ_cpOxdP4-10YtNG9JXmkcupv/view?usp=sharing).
-
-| Characteristic | Description |
-|---|---|
-| Tissue | H&E-stained lymph node sections |
-| Image format | RGB images |
-| Image dimensions | 96 × 96 pixels |
-| Labelled patches used | 220,025 |
-| Official unlabelled images | 57,458; not used for model training or performance evaluation because labels are unavailable |
-| Tumor label | At least one tumor pixel is present in the central 32 × 32 pixel region |
-| Non-tumor label | No tumor pixel is present in the central 32 × 32 pixel region |
-
-**How the labels work.** The label depends only on the central 32 × 32 pixel region, which covers one ninth of the patch. Tumor tissue outside this region does not change the label, although the models receive the entire 96 × 96 image as input. This distinction is important when interpreting the Grad-CAM heatmaps.
-
-Compared with the original PCam release (327,680 patches, balanced classes, and splits that do not share slides; official PCam repository), the version used here contains 220,025 labelled patches with unequal class proportions and no slide identifiers in the archive. The results on the original test set are therefore not directly comparable with published PCam benchmark results.
-
-The exploratory data analysis also checked exact pixel-level duplicates using image content. No exact duplicates were found within the labelled images, within the official unlabelled images, or between these two groups. This check does not assess near-duplicates or overlapping patches.
-
-**Data for the evaluation on unseen slides (Notebook 4).** Two sets of the official PCam release were used. Their slide names are provided by the PCam authors, and neither set shares slides with the 216 slides used for model development or with the other set.
+The study uses a duplicate-filtered version of the [PatchCamelyon (PCam) dataset](https://github.com/basveeling/pcam) (Veeling et al., 2018). PCam is derived from lymph node histopathology images in the [CAMELYON16 challenge](https://doi.org/10.1001/jama.2017.14585) (Ehteshami Bejnordi et al., 2017). This version was published for the Kaggle competition [Histopathologic Cancer Detection](https://www.kaggle.com/c/histopathologic-cancer-detection/data). A copy of the archive used in this project is available [here](https://drive.google.com/file/d/12hAmCswQ_cpOxdP4-10YtNG9JXmkcupv/view?usp=sharing). The unseen slides come from the official PCam release, which is provided by its authors on [Google Drive](https://drive.google.com/drive/folders/1gHou49cA1s5vua2V5L98Lt8TiWA3FrKB) and [Zenodo](https://zenodo.org/records/2546921).
 
 | Set | Patches | Slides | Tumor patches | Use |
 |---|---:|---:|---:|---|
-| PCam test set | 32,768 | 129 | 50.0% | Main evaluation on unseen slides |
-| PCam validation set | 32,768 | 54 | 50.0% | Additional analysis: selection of new decision thresholds |
+| Development data (Kaggle version) | 220,025 | 216 | 40.5% | Training (154,017 patches in all phases); validation and internal test set in Phase 1 |
+| PCam validation set | 32,768 | 54 | 50.0% | Additional threshold analysis (Phase 2); selection of weights and thresholds (Phase 3) |
+| PCam test set | 32,768 | 129 | 50.0% | Evaluation on unseen slides (Phases 2 and 3); 29,383 unique patches in Notebook 6 |
 
-The slides of the development data were identified with a [public table](https://github.com/aRealGem/histopath-cancer-detection) that assigns each patch to its slide. The table was not published by the PCam authors. It agreed with the dataset labels and with the official PCam training metadata, but the assignment of single patches was not verified.
+The three sets have no slide in common. The slides of the development data were identified with a [public table](https://github.com/aRealGem/histopath-cancer-detection) that assigns each patch to its slide. This table was not published by the PCam authors. It agreed with the dataset labels and with the official PCam training metadata, but the assignment of single patches was not verified.
+
+**How the labels work.** The label depends only on the central 32 × 32 pixel region, which covers one ninth of the patch. Tumor tissue outside this region does not change the label, although the models receive the entire 96 × 96 image as input. This distinction is important when interpreting the Grad-CAM heatmaps.
 
 ![Representative PCam histopathology patches](figures/sample_images.png)
 
@@ -106,75 +105,39 @@ The slides of the development data were identified with a [public table](https:/
 
 ### Methods
 
-#### Models
+#### Phase 1: Initial study (Notebooks 1 to 3)
 
-| Model | Description |
-|---|---|
-| **Baseline CNN** | A custom CNN with three convolutional blocks, trained from scratch. It has 101,569 parameters. |
-| **Augmented CNN** | The same CNN trained with random flips and rotations of up to ±90°. It has 101,569 parameters. |
-| **EfficientNetB0** | A CNN (Tan & Le, 2019) initialised with ImageNet-pretrained weights and then fine-tuned on the PCam images. It has 4,050,852 parameters. |
+The exploratory analysis checked the readability, format, labels, and exact duplicates of all images, and described the class balance and colour characteristics.
 
-#### Training and evaluation
+Three models were trained once on a random, stratified patch-level split (70% training, 15% validation, 15% test, seed 42).
 
-All three models used the same image partitions and a fixed training budget of 20 epochs. Model weights were selected using validation ROC-AUC. The test set was used only for final performance evaluation.
+| Model | Description | Parameters |
+|---|---|---:|
+| **Baseline CNN** | A custom CNN with three convolutional blocks, trained from scratch | 101,569 |
+| **Augmented CNN** | The same CNN trained with random flips and rotations of up to ±90° | 101,569 |
+| **EfficientNetB0** | A CNN (Tan & Le, 2019) initialised with ImageNet weights and fine-tuned on the patches | 4,050,852 |
 
-The 220,025 labelled patches were divided into:
-
-| Data group | Number of patches | Proportion |
-|---|---:|---:|
-| Training | 154,017 | 70% |
-| Validation | 33,004 | 15% |
-| Test | 33,004 | 15% |
-
-The split was random and stratified by class, using random seed 42. The test set contains 13,367 Tumor patches and 19,637 Non-tumor patches.
-
-> **Data-splitting consideration:** The dataset archive does not contain patient or slide identifiers, so the split was performed at image level. Notebook 4 later showed that all 216 slides of the test set also occur in the training set. The results on this test set describe new patches from known slides, not performance on unseen slides.
-
-#### Model training details
+Grad-CAM (Selvaraju et al., 2017) was then applied to 20 test patches, five per prediction outcome, selected from the most confident predictions after an image-quality filter.
 
 <details>
-<summary><strong>Technical training configuration</strong></summary>
+<summary><strong>Training configuration (used in Phases 1 and 3)</strong></summary>
 
 | Setting | Configuration |
 |---|---|
 | Input | 96 × 96 RGB images |
-| Training budget | 20 epochs per model |
+| Training budget | 20 epochs per model (EfficientNetB0: 5 epochs with a frozen backbone, then 15 epochs of fine-tuning of the final 30 layers) |
 | Batch size | 128 |
 | Loss | Binary cross-entropy |
 | Optimiser | Adam (Kingma & Ba, 2015) |
-| Learning-rate schedule | Cosine decay (Loshchilov & Hutter, 2017) for the Baseline and Augmented CNNs; EfficientNetB0 used a two-stage schedule |
+| Learning-rate schedule | Cosine decay (Loshchilov & Hutter, 2017) |
 | Model selection | Weights from the epoch with the highest validation ROC-AUC |
-| Random seed | 42 |
 | Early stopping | Not used |
-
-**EfficientNetB0 training:** Stage 1 trained the classification head for five epochs while keeping the backbone frozen. Stage 2 fine-tuned the final 30 backbone layers for 15 epochs, while keeping batch-normalisation layers frozen.
-
-**Decision threshold:** For each model, the highest threshold that achieved at least 95% recall on the validation set was selected and then applied to the test set. The 95% target is an illustrative operating point for comparing the models, not a clinical requirement. The predicted probabilities were not calibrated, so threshold values should not be compared directly between models.
-
-**Confidence intervals:** 95% percentile bootstrap confidence intervals (Efron & Tibshirani, 1993) were calculated from 1,000 resamples of the test set. The same resamples were used for all models to support paired comparisons. These intervals are based on image-level resampling and do not account for the clustering of patches by slide. Notebook 4 therefore uses slide-level intervals.
+| Decision threshold | 0.5, and the highest threshold with at least 95% recall on the validation set |
 
 </details>
 
-#### Grad-CAM analysis
-
-Grad-CAM (Selvaraju et al., 2017) was applied to the trained models without retraining. The implementation was checked by confirming that the model probabilities reproduced through the Grad-CAM pipeline matched the saved model predictions.
-
-Twenty test patches were examined: five true positives (TP), five true negatives (TN), five false positives (FP), and five false negatives (FN). These categories were assigned using the Baseline CNN at the reference threshold of 0.5. Within each category, patches were ranked by the Baseline CNN confidence score and screened using image-quality criteria. Two patches were also excluded manually, with the exclusions recorded in a selection log. The same 20 patches were used for all three models.
-
-The two custom CNNs produced 24 × 24 Grad-CAM heatmaps, while EfficientNetB0 produced 6 × 6 heatmaps. The different resolutions limit direct comparisons of spatial detail across architectures.
-
-The analysis summarised three descriptive measures:
-
-- **Central-region evidence share:** the proportion of positive Grad-CAM evidence located within the central 32 × 32 pixel region. If positive evidence were evenly distributed across the patch, the expected share would be 0.111.
-- **Active area:** the proportion of image pixels with evidence greater than 50% of that image's maximum evidence. This describes how concentrated or spread the heatmap appears, independently of its overall strength.
-- **Peak strength:** the maximum evidence value relative to the colour scale used for that model.
-
-These measures describe the 20 selected patches only. Because the heatmaps have different resolutions and use model-specific colour scales, their values should not be treated as directly comparable measures of explanation quality across architectures.
-
 <details>
-<summary><strong>Image-quality screening criteria</strong></summary>
-
-The criteria were set before any heatmap was generated and were applied in the same way to all four categories.
+<summary><strong>Image-quality filter for the Grad-CAM examples (Notebooks 3 and 6)</strong></summary>
 
 | Criterion | Purpose | Threshold |
 |---|---|---|
@@ -186,151 +149,152 @@ The criteria were set before any heatmap was generated and were applied in the s
 | H&E colour fraction (blue > green) | Excludes brown or yellow debris and pigment | ≥ 0.85 |
 | Sharpness (variance of the Laplacian) | Excludes blurred images | ≥ 3,479.8 |
 
-The categories contained 12,287 (TP), 18,804 (TN), 833 (FP), and 1,080 (FN) test patches before screening.
-
 </details>
 
+#### Phase 2: Slide-independent re-evaluation (Notebook 4)
 
-#### Evaluation on unseen slides
+The overlap of slides between the training and internal test sets was examined with the public slide table. The three trained models were then applied, without retraining, to the PCam test set. The confidence intervals were calculated with the slide as the resampling unit, because patches from the same slide are not independent (Rutter, 2000).
 
-Notebook 4 applies the trained models to the PCam test set without retraining. The weights and the decision thresholds are the same as in Notebook 2. The loaded models were first checked by reproducing the saved predictions on 256 patches.
+#### Phase 3: In-depth analysis (Notebooks 5 and 6)
 
-- **Slide-level confidence intervals:** Patches from the same slide are not independent. Whole slides were therefore drawn with replacement (1,000 resamples) instead of single patches (Rutter, 2000). The same resamples were used for all models.
-- **Additional analyses:** Recall per slide, results without duplicate patches, and decision thresholds selected on the PCam validation set. These analyses were added after the main results were known and are exploratory.
+**Repeated training (Notebook 5).** The Baseline CNN and EfficientNetB0 were each trained with five seeds (42 to 46). The training patches and settings were the same as in Phase 1. The weights and the operating thresholds were selected on the PCam validation set (54 unseen slides), and the models were evaluated on the PCam test set (129 other unseen slides). The Augmented CNN was not trained again, because the comparison of interest is between a compact CNN and a pretrained network.
+
+**Grad-CAM on all patches (Notebook 6).** Grad-CAM was applied to all 29,383 unique patches of the PCam test set and to all ten trained models. The method was the same as in Notebook 3. The target layers were the last convolutional layer of the Baseline CNN (24 × 24 positions) and `block6a_expand_activation` of EfficientNetB0 (6 × 6 positions). Each heatmap was summarised with three measures.
+
+| Measure | Definition | Role |
+|---|---|---|
+| Center share | Evidence inside the central 32 × 32 region divided by the total evidence | Primary; compared between and within models |
+| Active area | Share of heatmap positions above 50% of the maximum of the same patch | Secondary; compared within models only |
+| Peak strength | Maximum evidence of the patch relative to the 99th percentile of the same run | Secondary; compared within models only |
+
+**Statistics.** The evaluation rules were defined before the training (Notebook 5) and before the heatmaps were calculated (Notebook 6). The results were averaged over the five seeds, and the variation between seeds was reported as the standard deviation. The 95% confidence intervals and p-values were calculated with a slide-level bootstrap (1,000 resamples). In Notebook 6, the Wilcoxon signed-rank test (Wilcoxon, 1945) was applied to one value per slide as an additional analysis. True positives were compared with false positives, and true negatives with false negatives, because these pairs have the same predicted class. These comparisons were made over all patches and within slides. The p-values were not adjusted for multiple comparisons; the primary comparisons were therefore defined in advance.
+
+**Illustrative examples.** Three patches per outcome were selected at random (seed 42) among the patches that passed the image-quality filter and had the same outcome for both models.
 
 ---
 
 ### Results
 
-#### Dataset characteristics (RQ1)
+#### Phase 3: Performance on unseen slides (RQ1)
 
-- All 220,025 labelled patches and 57,458 official unlabelled images were read successfully.
-- No exact pixel-level duplicates were found within or between the labelled and official unlabelled groups.
-- The labelled dataset contains 130,908 Non-tumor patches (59.5%) and 89,117 Tumor patches (40.5%). A classifier that always predicted Non-tumor would therefore achieve 59.5% accuracy.
-- The two classes showed overlapping colour distributions. Non-tumor patches were more variable and included a group of very bright images. Individual colour measurements alone provided weak separation between the classes.
-
-#### Performance on the original test set and computational requirements (RQ2 and RQ3)
-
-The original test set shares its slides with the training set. These values are an internal comparison of the models (see RQ5 for unseen slides).
-
-| Model | Test ROC-AUC (95% CI) | Recall | Specificity | False positives | Parameters | Median time per epoch | Inference time per image |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **Baseline CNN** | **0.9843** (0.9831–0.9854) | 95.1% | **92.7%** | **1,426** | 101,569 | 55.9 s | 0.156 ms |
-| Augmented CNN | 0.9638 (0.9618–0.9656) | 94.9% | 80.3% | 3,875 | 101,569 | 54.9 s | 0.311 ms |
-| EfficientNetB0 | 0.9789 (0.9776–0.9802) | 95.1% | 88.7% | 2,221 | 4,050,852 | 53.5 s | 0.261 ms |
-
-*ROC-AUC confidence intervals are 95% bootstrap intervals. Recall, specificity, and false-positive counts use the decision threshold selected on validation data to target at least 95% recall. Training time was measured on a Tesla T4 GPU. Inference time is a single measurement and is reported as indicative only.*
-
-In paired comparisons using the same test patches, the Augmented CNN's ROC-AUC was 0.0205 lower than the Baseline CNN's (95% CI for the difference: 0.0192–0.0219). EfficientNetB0's ROC-AUC was 0.0053 lower than the Baseline CNN's (95% CI for the difference: 0.0041–0.0066). These comparisons describe the evaluated training runs and this particular image-level split.
-
-![ROC curves of the three models on the original test set](figures/roc_curves.png)
-
-<details>
-<summary><strong>Additional classification metrics</strong></summary>
-
-| Model | Average precision | Precision | F1-score | Decision threshold |
+| Model | ROC-AUC, mean ± SD over 5 seeds | 95% CI (slide level) | Recall at operating threshold | Specificity at operating threshold |
 |---|---:|---:|---:|---:|
-| Baseline CNN | 0.9789 | 0.8992 | 0.9245 | 0.316 |
-| Augmented CNN | 0.9551 | 0.7661 | 0.8480 | 0.079 |
-| EfficientNetB0 | 0.9733 | 0.8513 | 0.8984 | 0.231 |
+| Baseline CNN | 0.905 ± 0.013 | 0.864 to 0.938 | 0.899 ± 0.023 | 0.697 ± 0.029 |
+| EfficientNetB0 | 0.912 ± 0.003 | 0.883 to 0.937 | 0.904 ± 0.010 | 0.698 ± 0.012 |
+| Difference (EfficientNetB0 − Baseline CNN) | 0.007 | −0.025 to 0.050 | 0.006 (−0.040 to 0.065) | 0.002 (−0.010 to 0.014) |
 
-The thresholds were selected separately for each model using validation data. Since the predicted probabilities were not calibrated, the threshold values should not be interpreted as directly comparable measures of model confidence.
+*The PCam test set contains 32,768 patches from 129 unseen slides. The operating thresholds were selected for at least 95% recall on the PCam validation set. The same results were obtained without duplicate patches (ROC-AUC difference 0.005, 95% CI −0.028 to 0.053).*
 
-</details>
+<p align="center"><img src="figures/nb5_test_auc_per_seed.png" alt="ROC-AUC of each seed on the PCam test set" width="60%"></p>
+<p align="center"><em>ROC-AUC of each training run on unseen slides. Dots: seeds; black line: mean; bar: 95% slide-level confidence interval.</em></p>
 
-#### Grad-CAM analysis (RQ4)
+EfficientNetB0 had the higher ROC-AUC in three of the five seeds. On the PCam validation set, the Baseline CNN had the higher value in all five seeds, so the order of the two models depended on the slides that were evaluated.
 
-The central 32 × 32 pixel region covers one ninth of each 96 × 96 patch. If positive Grad-CAM evidence were evenly distributed across the image, 0.111 of the evidence would fall within this region. The table reports the mean central-region evidence share for the 20 selected patches.
+The recall varied strongly between slides. One slide was difficult for both models in all ten runs, and three further slides in eight or nine runs. Other slides were difficult for only one of the two models.
 
-| Model | TP | TN | FP | FN | All 20 patches |
+<p align="center"><img src="figures/nb5_recall_per_slide_two_models.png" alt="Recall per slide of the two models" width="45%"></p>
+<p align="center"><em>Recall of each slide at the threshold of 0.5, averaged over the five seeds. Slides far from the diagonal were difficult for one model only.</em></p>
+
+#### Phase 3: Location of the evidence (RQ2)
+
+| Comparison | Estimate | 95% CI | p (bootstrap) | p (Wilcoxon) | Seeds in the same direction |
 |---|---:|---:|---:|---:|---:|
-| Baseline CNN | 0.109 | 0.119 | 0.135 | 0.101 | 0.116 |
-| Augmented CNN | 0.114 | 0.095 | 0.127 | 0.114 | 0.113 |
-| EfficientNetB0 | 0.082 | 0.130 | 0.058 | 0.111 | 0.095 |
+| Center share, EfficientNetB0 − Baseline CNN | 0.007 | 0.005 to 0.010 | ≤ 0.002 | < 0.001 | 5 of 5 |
+| Center share, Baseline CNN − 0.111 | −0.009 | −0.010 to −0.007 | ≤ 0.002 | < 0.001 | 5 of 5 |
+| Center share, EfficientNetB0 − 0.111 | −0.001 | −0.004 to 0.001 | 0.26 | 0.19 | 4 of 5 |
 
-*Values are descriptive means from five selected patches per category. The 0.111 reference represents an even distribution of positive evidence across the patch; it is not a statistical significance threshold.*
+*All 29,383 unique patches of the PCam test set; 129 slides. With 1,000 bootstrap resamples, the smallest possible p-value is about 0.002.*
 
-Across these 20 selected patches, the mean central-region evidence shares were close to 0.111. This does not establish that the heatmaps were uniformly distributed or that the models generally rely on the entire patch. Individual patches showed substantial variation. For example, one false-positive patch had most of its highlighted evidence outside the central region, while another showed substantial evidence within it.
+<p align="center"><img src="figures/nb6_center_share_per_outcome.png" alt="Center share per outcome for both models" width="70%"></p>
+<p align="center"><em>Mean center share per outcome. Dots: seeds; line: mean; dashed line: even spread of the evidence (0.111).</em></p>
 
-**Patterns observed in the selected patches:**
+Both models spread their evidence over the whole patch, in proportion to the area. The Baseline CNN produced small and localised areas of evidence (mean active area 0.050), whereas EfficientNetB0 produced broader areas (0.152). This difference is partly due to the resolution of the heatmaps and was not tested.
 
-| Prediction group | Baseline CNN and Augmented CNN | EfficientNetB0 |
-|---|---|---|
-| **TP** | Several separate highlighted regions, often around nuclei or small groups of nuclei | Coarser and generally weaker highlighted regions |
-| **TN** | Weak and sparse evidence | Weak and broader evidence |
-| **FP** | Small, intense regions at varying locations across patches | Weaker evidence, often outside the central region |
-| **FN** | Generally weak and diffuse evidence; some patches visually resembled TN examples | Generally weak evidence |
+#### Phase 3: Correct and incorrect predictions (RQ3)
 
-The two custom CNNs had a positive correlation in their central-region evidence shares across the 20 selected patches (r = 0.77). This indicates an association between the summary measurements, but it does not demonstrate that the models highlighted the same pixel locations. EfficientNetB0 produced lower-resolution heatmaps, which limits direct comparison of spatial detail. All three models predicted the same class for each of the 20 selected patches, including the same false-positive and false-negative cases.
+| Model | Comparison | Center share, all patches | Center share, within slides |
+|---|---|---:|---:|
+| Baseline CNN | TP − FP | 0.004 (−0.001 to 0.008; p = 0.08) | 0.004 (−0.002 to 0.009; p = 0.20) |
+| Baseline CNN | TN − FN | −0.009 (−0.012 to −0.006; p ≤ 0.002) | −0.009 (−0.013 to −0.006; p ≤ 0.002) |
+| EfficientNetB0 | TP − FP | 0.003 (−0.005 to 0.010; p = 0.46) | 0.004 (−0.011 to 0.016; p = 0.60) |
+| EfficientNetB0 | TN − FN | 0.011 (0.005 to 0.016; p ≤ 0.002) | 0.007 (−0.002 to 0.015; p = 0.14) |
 
-These 20 patches were selected for qualitative analysis using the Baseline CNN's predictions and confidence scores, followed by image-quality screening. They should not be considered a random or representative sample of the full test set.
+*Estimate (95% CI; p from the slide-level bootstrap). Within slides, only slides with at least five patches of each outcome were used (28 to 46 slides per run).*
 
-
-#### Grad-CAM Analysis Across Prediction Categories
-
-Representative Grad-CAM visualizations for correctly and incorrectly classified histopathology patches, comparing the positive evidence highlighted by the three models.
-
-| True Positive (TP) | True Negative (TN) |
-|:---:|:---:|
-| ![TP](figures/true_positive.png) | ![TN](figures/true_negative.png) |
-| Baseline and Augmented CNN highlight several distinct regions, whereas EfficientNetB0 produces coarser and generally weaker evidence. | Both custom CNNs show weak and sparse evidence, while EfficientNetB0 produces broader but generally weak evidence. |
-
-| False Positive (FP) | False Negative (FN) |
-|:---:|:---:|
-| ![FP](figures/false_positive.png) | ![FN](figures/false_negative.png) |
-| The custom CNNs show multiple intense activation regions at varying locations, while EfficientNetB0 produces weaker evidence, often outside the central region. | All models generally show weak evidence, with some patches displaying patterns resembling those observed in true-negative cases. |
-
-*Note: Each category shows one illustrative patch. Grad-CAM highlights positive evidence supporting each model's predicted class. The dashed box marks the central 32 × 32 label-defining region. Heatmap colour scales are normalized separately for each model; intensities should not be compared directly across models.*
-
+The difference between TN and FN patches of EfficientNetB0 disappeared within slides. The false negatives are concentrated on a few difficult slides, so this difference probably reflected differences between slides rather than between correct and incorrect predictions.
 
 <details>
-<summary><strong>Additional Grad-CAM measures</strong></summary>
+<summary><strong>Secondary measures: active area and peak strength</strong></summary>
 
-| Prediction group | Active area (Baseline / Augmented / EfficientNetB0) | Peak strength (Baseline / Augmented / EfficientNetB0) |
-|---|---|---|
-| TP | 0.198 / 0.066 / 0.140 | 1.19 / 1.41 / 0.88 |
-| TN | 0.078 / 0.082 / 0.263 | 0.88 / 0.69 / 0.80 |
-| FP | 0.038 / 0.017 / 0.051 | 2.03 / 2.75 / 0.86 |
-| FN | 0.025 / 0.049 / 0.251 | 0.77 / 0.71 / 0.52 |
+| Model | Comparison | Peak strength, all patches | Peak strength, within slides |
+|---|---|---:|---:|
+| Baseline CNN | TP − FP | −0.52 (−0.69 to −0.35; p ≤ 0.002) | −0.37 (−0.58 to −0.19; p ≤ 0.002) |
+| EfficientNetB0 | TP − FP | 0.22 (0.17 to 0.27; p ≤ 0.002) | 0.24 (0.17 to 0.32; p ≤ 0.002) |
 
-In the two custom CNNs, the selected Tumor-predicted patches (TP and FP) generally had higher peak strength than the selected Non-tumor-predicted patches (TN and FN). This pattern was not clear in EfficientNetB0. Its larger active areas in some TN and FN examples reflect broad, relatively weak heatmaps and should not be interpreted as stronger evidence.
+In the Baseline CNN, false positives had stronger and more localised evidence than true positives (active area TP − FP: 0.008, 95% CI 0.006 to 0.011). In EfficientNetB0, the evidence of false positives was weaker than that of true positives. The differences between TN and FN patches were small and partly inconsistent between the bootstrap and the Wilcoxon test. These comparisons were not adjusted for multiple comparisons and should be interpreted with care.
+
+<p align="center"><img src="figures/nb6_within_slide_differences.png" alt="Within-slide differences in center share" width="75%"></p>
 
 </details>
 
-#### Evaluation on unseen slides (RQ5)
+#### Phase 3: Illustrative examples
 
-| Model | ROC-AUC, original test set (95% CI) | ROC-AUC, unseen slides (95% CI) | Recall, original → unseen | Specificity, original → unseen |
+The examples were selected at random and are not used for any statistical comparison. The dashed square marks the central 32 × 32 region. Colour scales are shared within a model but not between the models. The examples were described by the author, who is not a pathologist; the descriptions refer to nuclear morphology only and do not identify tumor cells.
+
+| True positives | False positives |
+|:---:|:---:|
+| ![TP examples](figures/nb6_examples_tp.png) | ![FP examples](figures/nb6_examples_fp.png) |
+| The patches contain cells with large pleomorphic nuclei. The Baseline CNN highlighted small, localised areas, inside or outside the central region; EfficientNetB0 showed broader areas. | The patches contain a mixture of elongated or irregular nuclei and fibrous tissue. The strongest evidence lay mainly outside the central region, and the probabilities were close to the threshold. |
+
+<details>
+<summary><strong>True negative and false negative examples</strong></summary>
+
+| True negatives | False negatives |
+|:---:|:---:|
+| ![TN examples](figures/nb6_examples_tn.png) | ![FN examples](figures/nb6_examples_fn.png) |
+| Mainly small, round, densely stained nuclei of uniform size, resembling lymphocytes. Both models showed weak evidence. | No clear group of large pleomorphic nuclei was observed in the central region. The evidence of both models was weak and diffuse. |
+
+</details>
+
+#### Phase 2: Slide-independent re-evaluation
+
+<details>
+<summary><strong>Results of Notebook 4</strong></summary>
+
+| Model | ROC-AUC, internal test set (95% CI) | ROC-AUC, unseen slides (95% CI) | Recall, internal → unseen | Specificity, internal → unseen |
 |---|---:|---:|---:|---:|
 | Baseline CNN | 0.984 (0.980–0.988) | 0.896 (0.858–0.933) | 95.1% → 70.3% | 92.7% → 92.2% |
 | Augmented CNN | 0.964 (0.955–0.972) | 0.865 (0.802–0.922) | 94.9% → 79.6% | 80.3% → 80.4% |
 | EfficientNetB0 | 0.979 (0.973–0.984) | 0.907 (0.878–0.932) | 95.1% → 77.1% | 88.7% → 89.7% |
 
-*All intervals are 95% slide-level bootstrap intervals. They are wider than the image-level intervals in the previous table. Recall and specificity use the decision thresholds selected in Notebook 2.*
+*Single training run per model, with weights and thresholds selected on the validation set of Notebook 2. All intervals are 95% slide-level bootstrap intervals.*
 
-![Performance on the original test set and on unseen slides](figures/original_vs_unseen_slides.png)
+All 216 slides of the internal test set also occurred in the training set. With the slide as the resampling unit, the confidence intervals of the ROC-AUC were about four times wider than with the patch as the unit.
 
-- **Lower performance on unseen slides.** The ROC-AUC decreased by 0.07 to 0.10. The specificity remained almost unchanged, but more Tumor patches were missed.
-- **Ranking of the models.** EfficientNetB0 had the highest ROC-AUC on unseen slides, but its difference to the Baseline CNN was uncertain (0.011, 95% CI −0.020 to 0.045).
-- **Differences between slides.** On the original test set, no slide with at least 20 Tumor patches had a recall below 0.72. On unseen slides, 4 to 7 of the 49 slides with Tumor patches had a recall below 0.5, depending on the model.
+![Performance on the internal test set and on unseen slides](figures/original_vs_unseen_slides.png)
 
-![Recall per slide on the original test set and on unseen slides](figures/recall_per_slide.png)
+</details>
+
+#### Phase 1: Initial study
 
 <details>
-<summary><strong>Additional analyses on unseen slides</strong></summary>
+<summary><strong>Results of Notebooks 1 to 3 (internal test set with shared slides)</strong></summary>
 
-**Second set of unseen slides.** On the PCam validation set (54 slides), the ROC-AUC was 0.945 (0.914–0.971) for the Baseline CNN, 0.916 (0.876–0.950) for the Augmented CNN, and 0.938 (0.909–0.964) for EfficientNetB0. This confirms the lower performance on unseen slides, but the size of the decrease depends on the selected slides.
+**Dataset.** All 220,025 labelled patches and 57,458 unlabelled images were read successfully, and no exact duplicates were found. The labelled set contains 130,908 Non-tumor patches (59.5%) and 89,117 Tumor patches (40.5%).
 
-**New decision thresholds.** Thresholds were selected again on the PCam validation set for at least 95% recall and then applied to the PCam test set.
+**Performance on the internal test set.**
 
-| Model | Threshold, original → new | Recall, original → new | Specificity, original → new |
-|---|---:|---:|---:|
-| Baseline CNN | 0.316 → 0.039 | 70.3% → 88.6% | 92.2% → 68.3% |
-| Augmented CNN | 0.079 → 0.028 | 79.6% → 87.6% | 80.4% → 61.3% |
-| EfficientNetB0 | 0.231 → 0.032 | 77.1% → 90.5% | 89.7% → 66.3% |
+| Model | ROC-AUC (95% CI, patch level) | Recall | Specificity | Parameters | Median time per epoch |
+|---|---:|---:|---:|---:|---:|
+| Baseline CNN | 0.9843 (0.9831–0.9854) | 95.1% | 92.7% | 101,569 | 55.9 s |
+| Augmented CNN | 0.9638 (0.9618–0.9656) | 94.9% | 80.3% | 101,569 | 54.9 s |
+| EfficientNetB0 | 0.9789 (0.9776–0.9802) | 95.1% | 88.7% | 4,050,852 | 53.5 s |
 
-The new thresholds increased the recall, but the target of 95% was not reached and the number of false positives increased clearly.
+*These values are optimistic, because the internal test set shares its slides with the training set (Phase 2). The ranking of the models was not confirmed on unseen slides.*
 
-**Duplicate patches.** The PCam test set contains 3,385 duplicate patches. Without them, the ROC-AUC was similar (0.907, 0.875, and 0.908 for the Baseline CNN, Augmented CNN, and EfficientNetB0). In this analysis, the Augmented CNN was lower than both other models, with intervals that exclude zero.
+![ROC curves on the internal test set](figures/roc_curves.png)
+
+**Grad-CAM on 20 selected patches.** The mean center share was 0.116 (Baseline CNN), 0.113 (Augmented CNN), and 0.095 (EfficientNetB0). The order of the Baseline CNN and EfficientNetB0 was reversed on all patches of unseen slides in Notebook 6, which shows that a small selected sample may not represent a model's behaviour.
 
 </details>
 
@@ -338,79 +302,72 @@ The new thresholds increased the recall, but the target of 95% was not reached a
 
 ### Discussion
 
-- **Performance on unseen slides.** The original test set gave optimistic results because it contained new patches but no new slides. Bussola et al. (2021) also reported that shared subjects between training and test data can inflate performance in digital pathology. However, the decrease cannot be attributed entirely to the shared slides, because the two test sets also differ in their slides and patch selection.
-- **Decision thresholds.** A threshold selected on known slides did not keep its recall on unseen slides. Selecting a new threshold on other unseen slides helped only in part, which suggests that the models also separate the classes less well on new slides.
-- **Baseline CNN and EfficientNetB0.** The Baseline CNN achieved the highest ROC-AUC on the original test set, but this advantage was not confirmed on unseen slides. Based on these results, neither model can be considered better than the other in ROC-AUC.
-- **Comparison with published results.** On the same PCam test set, Veeling et al. (2018) reported a ROC-AUC of 0.955 for a DenseNet with 128,000 parameters and 0.963 for a rotation-equivariant version. The models in this project are below these values and should not be considered a competitive benchmark.
-- **Effect of geometric augmentation.** The Augmented CNN had the lowest ROC-AUC on the original test set and on both sets of unseen slides. On the PCam test set, the interval of its difference to the Baseline CNN included zero (−0.031, 95% CI −0.070 to 0.004). There is no indication that this form of augmentation improved performance on new slides. The cause cannot be identified because flips and rotations were applied together. The experiment therefore does not show which transformation affected performance. In computational pathology, colour and stain augmentation have been reported to be particularly important for generalisation across laboratories (Tellez et al., 2019); these were not evaluated here. Further experiments should test each transformation separately.
-- **Effect of transfer learning.** EfficientNetB0 achieved a higher validation ROC-AUC early in training, but this early advantage did not translate into the highest performance on the original test set. Its lower ROC-AUC there may relate to the small input size, differences between natural images and stained tissue images, or the limited fine-tuning strategy. These explanations were not tested separately. Raghu et al. (2019) reported limited performance benefits from ImageNet pretraining in the medical imaging tasks they examined.
-- **Interpretation of Grad-CAM.** The selected heatmaps show that model-associated evidence can occur both inside and outside the central region used to assign labels. This is plausible because the models receive the full patch as input. Grad-CAM does not establish that highlighted regions contain tumor cells or explain the biological basis of a prediction.
-- **Classification errors.** Some selected false-positive examples showed highlighted regions outside the central label area, while others showed evidence within it. The selected false-negative examples generally showed weak or diffuse evidence. These observations describe the selected cases only and should not be generalised to all model errors.
-
-
+- **Compact versus pretrained models.** On unseen slides, the compact CNN reached a similar ROC-AUC as EfficientNetB0 with about 40 times fewer parameters. Raghu et al. (2019) made a similar observation in medical imaging tasks. However, the compact CNN depended more on the individual training run, so comparisons between such models should be based on several runs.
+- **Evaluation on unseen slides.** The internal test set gave optimistic results and a ranking of the models that was not confirmed on unseen slides. Shared subjects between training and test data are known to inflate performance in digital pathology (Bussola et al., 2021). The decrease cannot be attributed to the shared slides alone, because the test sets also differ in their slides.
+- **Location of the evidence.** Both models spread their evidence over the whole patch rather than concentrating it in the region that defines the label. A possible explanation is that the models receive the whole patch and combine all positions by global average pooling, while the labelling rule is not given to them.
+- **Correct and incorrect predictions.** The location of the evidence was of little use for recognising incorrect predictions. A strong and localised area of evidence in the Baseline CNN did not indicate a reliable Tumor prediction; it was more typical of false positives. The within-slide comparison showed that some differences between outcomes can result from differences between slides.
+- **Possible causes of errors.** Besides the appearance of the tissue, a false positive may result from tissue outside the labelled region, and a false negative may contain only a small amount of tumor tissue near the border of an annotation (Litjens et al., 2018). Neither explanation could be examined without the original annotations or a pathologist.
 
 ### Limitations
 
-- **Image-level data split.** The weights and the decision thresholds were selected on validation patches that share their slides with the training set. The models were not retrained with a slide-level split, so the effect of the shared slides cannot be separated from other differences between the test sets.
-- **Slide table.** The slides of the development data were identified with a public table that was not published by the PCam authors.
-- **One training run per model.** Each model was trained once. The analysis therefore cannot separate differences between model configurations from variation across random initialisations and training runs. This is particularly relevant to the relatively small ROC-AUC difference between the Baseline CNN and EfficientNetB0.
-- **Fixed training setup.** The comparison used 20 epochs and 96 × 96 pixel inputs. A longer training schedule and larger input sizes were not evaluated.
-- **Combined augmentation.** Flips and rotations were applied together. The effect of each transformation cannot be isolated, and colour or stain augmentation was not tested.
-- **Uncalibrated probabilities.** The predicted probabilities were not calibrated. The selected thresholds are illustrative operating points and cannot be compared directly between models.
-- **Duplicate checks.** The analysis checked exact pixel-level duplicates. It did not assess near-duplicates or overlapping patches.
-- **Grad-CAM sample and interpretation.** The explainability analysis examined 20 selected patches, not a random sample of the test set. All of them come from slides that the models had already seen. Heatmaps were not calculated for unseen slides. No pixel-level tumor annotations or pathologist review were available to validate the highlighted regions. The reported Grad-CAM measures are descriptive and were not tested statistically.
-- **Heatmap resolution.** The custom CNNs produced 24 × 24 heatmaps, while EfficientNetB0 produced 6 × 6 heatmaps. This difference limits direct comparisons of spatial detail and heatmap measurements across architectures.
-- **Study scope.** The study evaluated patch-level classification only. The unseen slides come from the same CAMELYON16 challenge as the development data. The study did not include slides from other hospitals, whole-slide analysis, or clinical evaluation.
-- **Timing measurements.** Training and inference times were measured in one session on one GPU. They are indicative and may vary with hardware and software conditions.
+- **Design after earlier results.** Notebooks 5 and 6 were planned after the results of Notebook 4 were known, and the PCam test set had already been evaluated with the earlier models.
+- **Training data.** All models were trained on patches from 216 slides with a patch-level split. The training settings (20 epochs, 96 × 96 input, no colour augmentation) were not varied.
+- **Five seeds.** Five runs give only a rough estimate of the variation between runs. The confidence intervals do not include this variation.
+- **Grad-CAM.** Grad-CAM shows where the output is sensitive to the image, but not why a prediction was made. Saliency maps have shown limited localisation accuracy and reliability in medical imaging (Arun et al., 2021; Venkatesh et al., 2024). The faithfulness of the heatmaps was not tested, and the heatmaps of the two models differ in resolution.
+- **Multiple comparisons.** The secondary comparisons were not adjusted for multiplicity.
+- **No pathological validation.** No tumor annotations were available at the patch level, and the examples were not reviewed by a pathologist.
+- **One data source.** All slides come from the CAMELYON16 challenge. Slides from other hospitals, scanners, or staining protocols were not evaluated.
+- **Patch-level task.** The study does not address slide-level diagnosis or clinical use.
 
 ### Future work
 
-1. **Slide-level training split:** Retrain the models with partitions that keep all patches from each slide in the same group, so that the weights and thresholds are also selected on unseen slides.
-2. **Repeated training runs:** Train each model with multiple random seeds and report the mean and variation in performance.
-3. **External validation:** Evaluate the models on slides from other hospitals to examine performance beyond CAMELYON16.
-4. **More controlled augmentation experiments:** Test flips, rotations by multiples of 90°, arbitrary-angle rotations, and colour or stain augmentation separately.
-5. **Further evaluation of EfficientNetB0:** Test larger input sizes and alternative fine-tuning strategies.
-6. **Grad-CAM validation:** Apply Grad-CAM to unseen slides, in particular to slides with many missed Tumor patches. Examine a larger random sample of patches, measure the spatial agreement between the heatmaps of different models directly (for example, by pixel-wise correlation or overlap), compare heatmaps with available tumor annotations, seek expert review, and assess additional explanation methods.
-7. **Probability calibration:** Evaluate calibration methods before comparing operating thresholds or interpreting predicted probabilities.
+1. **Comparison with tumor annotations:** Compare the heatmaps with the tumor annotations of the original slides.
+2. **Review by a pathologist:** Review the difficult slides and the false positive and false negative patches.
+3. **Faithfulness of the heatmaps:** Test the heatmaps, for example by randomising the model weights, and compare Grad-CAM with other explanation methods.
+4. **Stain variation:** Train with colour or stain augmentation and evaluate on slides from other hospitals (Tellez et al., 2019).
+5. **Calibration:** Calibrate the predicted probabilities, so that thresholds can be transferred between slides and models.
 
 ### Conclusion
 
-- **RQ1.** The dataset is technically consistent, with readable images of one format, matching labels, and no exact duplicates. The classes are mildly imbalanced (59.5% and 40.5%), and the label describes only the central 32 × 32 region. The classes overlap in colour but differ in brightness and variability. The archive does not contain slide identifiers, which limited the data partitioning in Notebook 2.
+- **RQ1.** On unseen slides, the compact Baseline CNN and EfficientNetB0 did not differ clearly in ROC-AUC (0.905 and 0.912; difference 0.007, 95% CI −0.025 to 0.050). The compact CNN was less stable across training runs.
+- **RQ2.** Neither model concentrated its Grad-CAM evidence in the region that defines the label. The center share was close to an even spread in both models, and the difference between them was small (0.007).
+- **RQ3.** The location of the evidence hardly distinguished correct from incorrect predictions. Only the Baseline CNN showed a small difference between true negatives and false negatives within slides. The false positives of the Baseline CNN were associated with strong and localised evidence.
 
-- **RQ2.** On the original test set, the Baseline CNN achieved the highest ROC-AUC (0.9843), followed by EfficientNetB0 (0.9789) and the Augmented CNN (0.9638). Geometric augmentation did not improve the baseline model, while transfer learning with EfficientNetB0 did not produce better final classification performance.
-
-- **RQ3.** On the original test set, the Baseline CNN provided the most favourable balance between classification performance and computational requirements. At the selected operating threshold, it achieved 95.1% recall and 92.7% specificity with only 101,569 parameters. EfficientNetB0 required approximately 4.05 million parameters, while the three models showed similar median training times per epoch. Inference time measurements were indicative only.
-
-- **RQ4.** Grad-CAM revealed variation in prediction-associated regions across models and prediction outcomes. The mean central-region evidence shares were 0.116, 0.113, and 0.095 for the Baseline CNN, Augmented CNN, and EfficientNetB0, respectively. Individual patches showed evidence both inside and outside the central label region. These patterns describe the 20 selected patches and do not establish biological relevance or spatial agreement between models.
-
-- **RQ5.** The performance was lower on unseen slides, with a ROC-AUC between 0.865 and 0.907. The specificity was maintained, but the recall at the original thresholds decreased to 70.3% to 79.6%. The ranking of the models changed, and the advantage of the Baseline CNN over EfficientNetB0 was not confirmed.
-
-Overall, an image-level split gave too optimistic results and a ranking of models that was not confirmed on unseen slides. The results on unseen slides should be considered the main estimate of performance. They do not show how the models perform on slides from other hospitals or in clinical practice.
+Taken together, a compact CNN can reach a similar discrimination as a pretrained network on unseen slides, but its result depends more on the training run, and its heatmaps do not show whether a prediction is reliable. Evaluations of such models should use unseen slides, several training runs, and comparisons that account for the slide.
 
 ### Reproducibility
 
-1. **Environment:** The notebooks were developed in Google Colab using TensorFlow/Keras. Notebooks 2 and 4 used a GPU (Tesla T4 for Notebook 2). Package versions are listed in `requirements.txt`. Notebooks 3 and 4 require an internet connection, because the EfficientNetB0 structure is rebuilt with ImageNet weights, which are then replaced by the trained weights.
-2. **Dataset:** The notebooks use the dataset archive linked in the Dataset section. The archive is approximately 6.8 GB. Notebook 4 also downloads the official PCam test and validation sets (about 0.8 GB each) from the [Google Drive of the PCam authors](https://drive.google.com/drive/folders/1gHou49cA1s5vua2V5L98Lt8TiWA3FrKB) or [Zenodo](https://zenodo.org/records/2546921). The dataset is not stored in this repository.
-3. **Execution order:** Run the notebooks in the order 1 to 4. Notebooks 3 and 4 require the trained weights and saved predictions from Notebook 2.
-4. **Randomness:** The main data split uses random seed 42. Training and inference times depend on the available hardware and software environment.
-5. **Model files:** Notebooks 3 and 4 download the trained model weights and saved predictions from Google Drive, so they can be reproduced without retraining.
-
-
-
+1. **Environment:** Google Colab with TensorFlow/Keras. Package versions are listed in `requirements.txt`.
+2. **Execution order:** Run the notebooks in the order 1 to 6. Notebooks 3 and 4 use the outputs of Notebook 2, and Notebook 6 uses the outputs of Notebook 5. The outputs are saved to Google Drive.
+3. **GPU time (Tesla T4):** Notebook 2 trains three models of about 20 minutes each. Notebook 5 trains ten models (about 3.5 hours in total) and can be continued after an interruption. Notebook 6 needs about 30 minutes. Notebooks 1, 3, and 4 need little or no training time.
+4. **Data:** The development archive is about 6.8 GB. The PCam test and validation sets (about 0.8 GB each) are downloaded from the PCam authors and verified with MD5 checksums. No data are stored in this repository.
+5. **Randomness:** The data split uses seed 42. The training seeds of Notebook 5 are 42 to 46. Small differences between runs with the same seed can occur on a GPU.
 
 ### References
 
+- Arun, N., Gaw, N., Singh, P., Chang, K., Aggarwal, M., Chen, B., et al. (2021). Assessing the trustworthiness of saliency maps for localizing abnormalities in medical imaging. *Radiology: Artificial Intelligence*, 3(6), e200267. https://doi.org/10.1148/ryai.2021200267
 - Bussola, N., Marcolini, A., Maggio, V., Jurman, G., & Furlanello, C. (2021). AI slipping on tiles: Data leakage in digital pathology. *Pattern Recognition. ICPR International Workshops and Challenges*, 167–182. https://doi.org/10.1007/978-3-030-68763-2_13
 - Efron, B., & Tibshirani, R. J. (1993). *An Introduction to the Bootstrap*. Chapman & Hall.
 - Ehteshami Bejnordi, B., Veta, M., van Diest, P. J., et al. (2017). Diagnostic assessment of deep learning algorithms for detection of lymph node metastases in women with breast cancer. *JAMA*, 318(22), 2199–2210. https://doi.org/10.1001/jama.2017.14585
 - Kingma, D. P., & Ba, J. (2015). Adam: A method for stochastic optimization. *International Conference on Learning Representations*.
+- Litjens, G., Bandi, P., Ehteshami Bejnordi, B., Geessink, O., Balkenhol, M., Bult, P., et al. (2018). 1399 H&E-stained sentinel lymph node sections of breast cancer patients: The CAMELYON dataset. *GigaScience*, 7(6), giy065. https://doi.org/10.1093/gigascience/giy065
 - Loshchilov, I., & Hutter, F. (2017). SGDR: Stochastic gradient descent with warm restarts. *International Conference on Learning Representations*.
 - Raghu, M., Zhang, C., Kleinberg, J., & Bengio, S. (2019). Transfusion: Understanding transfer learning for medical imaging. *Advances in Neural Information Processing Systems*, 32.
 - Rutter, C. M. (2000). Bootstrap estimation of diagnostic accuracy with patient-clustered data. *Academic Radiology*, 7(6), 413–419. https://doi.org/10.1016/s1076-6332(00)80381-5
 - Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., & Batra, D. (2017). Grad-CAM: Visual explanations from deep networks via gradient-based localization. *Proceedings of the IEEE International Conference on Computer Vision*, 618–626.
 - Tan, M., & Le, Q. V. (2019). EfficientNet: Rethinking model scaling for convolutional neural networks. *International Conference on Machine Learning*, 6105–6114.
 - Tellez, D., Litjens, G., Bándi, P., et al. (2019). Quantifying the effects of data augmentation and stain color normalization in convolutional neural networks for computational pathology. *Medical Image Analysis*, 58, 101544.
-- Veeling, B. S., Linmans, J., Winkens, J., Cohen, T., & Welling, M. (2018). Rotation equivariant CNNs for digital pathology. *arXiv:1806.03962*. https://arxiv.org/abs/1806.03962
+- Veeling, B. S., Linmans, J., Winkens, J., Cohen, T., & Welling, M. (2018). Rotation equivariant CNNs for digital pathology. *MICCAI 2018*, 210–218. https://doi.org/10.1007/978-3-030-00934-2_24
+- Venkatesh, K., Mutasa, S., Moore, F., Sulam, J., & Yi, P. H. (2024). Gradient-based saliency maps are not trustworthy visual explanations of automated AI musculoskeletal diagnoses. *Journal of Imaging Informatics in Medicine*, 37, 2490–2499. https://doi.org/10.1007/s10278-024-01136-4
+- Wilcoxon, F. (1945). Individual comparisons by ranking methods. *Biometrics Bulletin*, 1(6), 80–83. https://doi.org/10.2307/3001968
+
+### Version history
+
+| Version | Content |
+|---|---|
+| [`v1.0`](https://github.com/harishmuh/histopathological_cancer_detection_PCam/tree/v1.0) | Notebooks 1 to 3 (initial study) |
+| [`v2.0`](https://github.com/harishmuh/histopathological_cancer_detection_PCam/tree/v2.0) | Notebook 4 added (slide-independent re-evaluation) |
+| `v3.0` | Notebooks 5 and 6 added (in-depth analysis); main findings and research questions revised |
 
 ### License
 
