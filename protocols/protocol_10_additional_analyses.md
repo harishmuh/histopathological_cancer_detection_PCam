@@ -1,0 +1,17 @@
+# Protocol: Notebook 10, Additional Analyses on Unseen Slides
+
+Date: 24 December 2026. Defined before any analysis of this notebook was calculated. Uses only saved results of Notebooks 5, 6, 8 and 9 and the PCam test images; no model is trained or evaluated again.
+
+## Parts
+- **A. Duplicates (descriptive).** Identical pixel values (MD5). Groups by size, slides per group, label agreement; appearance of duplicates (tissue fraction, intensity); ROC-AUC per run on all 32,768 and on the 29,383 unique patches. Check: mean ROC-AUC on all patches reproduces Notebook 5 (0.9047, 0.9115; tolerance 0.0005).
+- **B. Slide and seed uncertainty (sensitivity).** Two-stage bootstrap: slides resampled (1,000, seed 42), then five seeds resampled with replacement per model. Results: ROC-AUC difference (all patches), mean center share difference (Notebook 6), center excess per model (Notebook 8). Compared with the slide-only intervals (seeds fixed), which remain the main result. References: Saravanan et al. 2020; Ren et al. 2010; Bouthillier et al. 2021.
+- **C. Confidence control (sensitivity).** TP vs FP and TN vs FN within ten strata (deciles) of the predicted-class probability, per run; stratum differences weighted by stratum size; strata with < 5 patches in either group dropped. Measures: center share, active area, peak strength. Crude and adjusted differences with slide-level bootstrap. Spearman correlation center share vs Δp (central block) repeated within outcome and within outcome × stratum (descriptive). Reference: Cochran 1968.
+- **D. Rank of the central block (PRIMARY).** Per patch, rank of the central block (1 = largest of 9) by Grad-CAM share (Notebook 9) and by Δp (Notebook 8); measure = Grad-CAM rank − Δp rank; ties averaged; maps without evidence excluded. Primary: EfficientNetB0, TP patches, reference layer `block6a_expand_activation` (6 × 6). Secondary: `top_activation` (3 × 3), other outcomes, Baseline CNN (conv3). Slide-level bootstrap and Wilcoxon signed-rank test on slide values.
+- **E. Tissue in the central region (descriptive).** Tissue = HSV saturation > 0.07 (sensitivity 0.05, 0.10); central 32 × 32 and whole patch; "mostly background" = central tissue fraction < 0.25. Recall, Δp of the central block (TP) and center share for Tumor patches with and without mostly empty centers. If PCam metadata contain `tumor_patch` and `center_tumor_patch`: check consistency with labels, count Non-tumor patches with tumor outside the center, their share predicted as Tumor, and the share of FP patches with tumor outside the center. References: Wang et al. 2016; Bándi et al. 2017.
+- **F. Difficult slides (exploratory).** 49 slides with ≥ 20 Tumor patches; recall at 0.5 averaged over seeds; difficult = recall < 0.5 in ≥ 3 of 5 runs. Properties: proportion of Tumor patches, number of patches, tissue fraction, mean saturation and optical density of tissue, sharpness (median variance of the Laplacian; Pertuz et al. 2013). Spearman correlation; p-values not adjusted.
+
+## Statistics
+Slide-level bootstrap with the same 1,000 resamples (seed 42) as Notebooks 6, 8 and 9; percentile 95% CI; two-sided bootstrap p (smallest about 0.002); significance at p < 0.05; no adjustment for multiple comparisons, therefore only Part D has a primary comparison.
+
+## Limitation
+Planned after the results of Notebooks 5 to 9 were known. Part D tests a pattern first seen in a post-hoc check of Notebook 9.
